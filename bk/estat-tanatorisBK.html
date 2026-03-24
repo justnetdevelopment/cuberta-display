@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estat dels Tanatoris — Avui</title>
+    <style>
+
+        /* =============================================
+           BASE STYLES — COMPARTIT ENTRE TOTES LES PANTALLES
+           Pot copiar-se a un fitxer CSS extern global.
+        ============================================= */
+
+        /* --- Variables de disseny ---
+           Modifica aquí colors, tipografia i espaiat per a tot el sistema. */
+        :root {
+            /* Colors */
+            --c-bg:           #ffffff;
+            --c-text:         #1c1c1c;
+            --c-text-mid:     #545454;
+            --c-text-soft:    #959595;
+            --c-header-bg:    #f6f6f6;
+            --c-row-alt:      #fafafa;
+            --c-border:       #dcdcdc;
+            --c-border-soft:  #eeeeee;
+
+            /* Badges d'estat */
+            --c-si:    #1d5e1d;  --c-si-bg:  #edf6ed;
+            --c-no:    #7a2222;  --c-no-bg:  #fdf1f1;
+            --c-na:    #666666;  --c-na-bg:  #f2f2f2;
+
+            /* Tipografia — canvia per 'Inter', 'Helvetica Neue', etc. */
+            --font: 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+
+            /* Mides de lletra — optimitzades per a TV 60"
+               Format: clamp(mínim, fluid, màxim)              */
+            --fs-eyebrow:       clamp(12px, 1.0vw,  16px);
+            --fs-page-title:    clamp(32px, 3.8vw,  60px);
+            --fs-clock-time:    clamp(28px, 3.0vw,  52px);
+            --fs-section-title: clamp(24px, 2.5vw,  40px);
+            --fs-th:            clamp(16px, 1.5vw,  26px);
+            --fs-td:            clamp(18px, 1.7vw,  28px);
+            --fs-badge:         clamp(14px, 1.3vw,  22px);
+            --fs-footer:        clamp(12px, 1.0vw,  16px);
+
+            /* Espaiat */
+            --pad-page: clamp(20px, 2.2vw, 52px);
+            --pad-th:   clamp(10px, 1.0vh, 18px) clamp(8px, 0.6vw, 14px);
+            --pad-td:   clamp(12px, 1.2vh, 20px) clamp(8px, 0.6vw, 14px);
+        }
+
+        /* --- Reset --- */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { height: 100%; }
+
+        /* --- Body / Page --- */
+        body {
+            min-height: 100vh;
+            background: var(--c-bg);
+            color: var(--c-text);
+            font-family: var(--font);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            display: flex;
+            flex-direction: column;
+            padding: 0;           /* Sense padding: les taules arriben als marges */
+            gap: 0;
+        }
+
+        /* --- Page header --- */
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+            padding: clamp(16px, 1.8vh, 32px) var(--pad-page) clamp(14px, 1.8vh, 28px);
+            border-bottom: 1.5px solid var(--c-border);
+        }
+
+        .page-header__left {
+            display: flex;
+            align-items: center;
+            gap: clamp(14px, 1.4vw, 28px);
+        }
+
+        .page-logo {
+            height: clamp(60px, 8.0vh, 140px);
+            width: auto;
+            display: block;
+            flex-shrink: 0;
+        }
+
+        .page-eyebrow {
+            font-size: var(--fs-eyebrow);
+            font-weight: 500;
+            color: var(--c-text-soft);
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            margin-bottom: clamp(5px, 0.6vh, 10px);
+        }
+
+        .page-title {
+            font-size: var(--fs-page-title);
+            font-weight: 300;
+            color: var(--c-text);
+            letter-spacing: -0.015em;
+            line-height: 1;
+        }
+
+        .page-header__right {
+            text-align: right;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 5px;
+        }
+
+        /* --- Clock --- */
+        .clock-date {
+            font-size: var(--fs-eyebrow);
+            font-weight: 400;
+            color: var(--c-text-mid);
+            letter-spacing: 0.05em;
+            text-transform: capitalize;
+        }
+
+        .clock-time {
+            font-size: var(--fs-clock-time);
+            font-weight: 200;
+            color: var(--c-text);
+            letter-spacing: 0.08em;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* --- Section title (vistes agrupades) --- */
+        .section-title {
+            font-size: var(--fs-section-title);
+            font-weight: 400;
+            color: var(--c-text);
+            letter-spacing: -0.01em;
+            line-height: 1.1;
+        }
+
+        /* --- Page footer --- */
+        .page-footer {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: clamp(12px, 1.4vh, 22px) var(--pad-page);
+            border-top: 1px solid var(--c-border-soft);
+        }
+
+        .footer-count {
+            font-size: var(--fs-footer);
+            color: var(--c-text-soft);
+            font-weight: 400;
+            letter-spacing: 0.03em;
+        }
+
+        .footer-updated {
+            font-size: var(--fs-footer);
+            color: var(--c-text-soft);
+            font-weight: 300;
+            letter-spacing: 0.03em;
+        }
+
+        /* --- Empty state --- */
+        .empty-state {
+            font-size: var(--fs-td);
+            color: var(--c-text-soft);
+            font-weight: 300;
+            font-style: italic;
+            padding: clamp(14px, 1.6vh, 26px) clamp(8px, 0.6vw, 14px);
+        }
+
+        /* --- Accessibility --- */
+        @media (prefers-reduced-motion: reduce) {
+            * { transition: none !important; animation: none !important; }
+        }
+
+
+        /* =============================================
+           TABLE SYSTEM — COMPARTIT
+        ============================================= */
+
+        /* --- Scroll wrapper --- */
+        .table-wrapper {
+            overflow: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--c-border) transparent;
+        }
+
+        .table-wrapper::-webkit-scrollbar { height: 4px; width: 4px; }
+        .table-wrapper::-webkit-scrollbar-thumb {
+            background: var(--c-border);
+            border-radius: 4px;
+        }
+
+        /* --- Base table --- */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+
+        .data-table thead {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .data-table thead tr {
+            background: var(--c-header-bg);
+            border-top: 1px solid var(--c-border);
+            border-bottom: 1.5px solid var(--c-border);
+        }
+
+        .data-table thead th {
+            padding: var(--pad-th);
+            font-size: var(--fs-th);
+            font-weight: 600;
+            color: var(--c-text-mid);
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            text-align: left;
+            vertical-align: bottom;
+            white-space: normal;
+            line-height: 1.3;
+            border-right: 1px solid var(--c-border-soft);
+        }
+
+        .data-table thead th:last-child { border-right: none; }
+
+        .data-table tbody tr {
+            border-bottom: 1px solid var(--c-border-soft);
+        }
+
+        .data-table tbody tr:nth-child(even) {
+            background: var(--c-row-alt);
+        }
+
+        .data-table tbody tr:last-child {
+            border-bottom: 1px solid var(--c-border);
+        }
+
+        .data-table tbody td {
+            padding: var(--pad-td);
+            font-size: var(--fs-td);
+            color: var(--c-text);
+            vertical-align: top;
+            line-height: 1.55;
+            border-right: 1px solid var(--c-border-soft);
+            word-break: break-word;
+            overflow-wrap: break-word;
+        }
+
+        .data-table tbody td:last-child { border-right: none; }
+
+        /* --- Cell components --- */
+        .cell-name   { font-weight: 600; color: var(--c-text); letter-spacing: -0.01em; }
+        .cell-person { color: var(--c-text-mid); font-weight: 500; }
+        .cell-empty  { color: #d0d0d0; font-weight: 300; font-size: 1.1em; line-height: 1; }
+
+        /* --- Multi-line cell --- */
+        .cell-multi {
+            display: flex;
+            flex-direction: column;
+            gap: clamp(2px, 0.25vh, 5px);
+        }
+
+        .cell-multi__primary   { font-weight: 500; color: var(--c-text); line-height: 1.4; }
+        .cell-multi__secondary { font-size: 0.87em; color: var(--c-text-mid); line-height: 1.35; }
+        .cell-multi--with-badge { gap: clamp(4px, 0.4vh, 8px); }
+
+        /* --- Badge system: Si / No / N/A --- */
+        .badge {
+            display: inline-block;
+            padding: clamp(2px, 0.25vh, 4px) clamp(6px, 0.55vw, 12px);
+            border-radius: 3px;
+            font-size: var(--fs-badge);
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            line-height: 1.5;
+            white-space: nowrap;
+        }
+
+        .badge--si { color: var(--c-si); background: var(--c-si-bg); }
+        .badge--no { color: var(--c-no); background: var(--c-no-bg); }
+        .badge--na { color: var(--c-na); background: var(--c-na-bg); }
+
+
+        /* =============================================
+           TANATORI GROUP VIEW — ESPECIFIC D'AQUESTA PANTALLA
+        ============================================= */
+
+        /* --- Layout vertical: 4 tanatoris apilats en columna ---
+           Optimitzat per a pantalla vertical (portrait).            */
+        .tanatori-grid {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            min-height: 0;
+        }
+
+        /* --- Bloc individual de tanatori --- */
+        .tanatori-block {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            border-top: 1px solid var(--c-border);
+            border-bottom: none;   /* El border-top del seguent fa de separador */
+        }
+
+        .tanatori-block:last-child {
+            border-bottom: 1px solid var(--c-border);
+        }
+
+        /* --- Capçalera del bloc de tanatori --- */
+        .tanatori-header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            padding: clamp(10px, 1.2vh, 20px) clamp(12px, 1.0vw, 22px);
+            background: var(--c-bg);
+            border-bottom: 1.5px solid var(--c-border);
+            gap: clamp(10px, 1.0vw, 20px);
+        }
+
+        /* Nom del tanatori — usa .section-title del base */
+        .tanatori-name {
+            font-size: var(--fs-section-title);
+            font-weight: 400;
+            color: var(--c-text);
+            letter-spacing: -0.01em;
+            line-height: 1.1;
+        }
+
+        /* Indicador de nombre de serveis */
+        .tanatori-count {
+            font-size: var(--fs-eyebrow);
+            font-weight: 500;
+            color: var(--c-text-soft);
+            letter-spacing: 0.10em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .tanatori-count--zero {
+            color: #c8c8c8;
+        }
+
+        /* --- Taula interna del tanatori --- */
+        .tanatori-table-wrap {
+            overflow: visible;    /* Sense scroll: la taula s'expandeix completament */
+            width: 100%;
+        }
+
+        /* Amplada de columnes — Tanatoris (6 columnes) */
+        .tanatori-block .data-table colgroup col:nth-child(1) { width: 22%; } /* Difunt/a          */
+        .tanatori-block .data-table colgroup col:nth-child(2) { width: 8%;  } /* Sala              */
+        .tanatori-block .data-table colgroup col:nth-child(3) { width: 17%; } /* Hora inici vetlla */
+        .tanatori-block .data-table colgroup col:nth-child(4) { width: 17%; } /* Hora final vetlla */
+        .tanatori-block .data-table colgroup col:nth-child(5) { width: 24%; } /* Lloc cerimonia    */
+        .tanatori-block .data-table colgroup col:nth-child(6) { width: 12%; } /* Hora cerimonia    */
+
+        /* El thead dins d'un bloc de tanatori NO és sticky (no s'hauria de desplaçar) */
+        .tanatori-block .data-table thead {
+            position: static;
+        }
+
+        /* --- Missatge quan no hi ha serveis --- */
+        .tanatori-empty {
+            padding: clamp(16px, 1.8vh, 30px) clamp(12px, 1.0vw, 22px);
+            font-size: var(--fs-td);
+            color: var(--c-text-soft);
+            font-weight: 300;
+            font-style: italic;
+            background: var(--c-bg);
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- CAPÇALERA -->
+    <header class="page-header">
+        <div class="page-header__left">
+            <img src="logo-cuberta.png" alt="Cuberta" class="page-logo">
+        </div>
+        <div class="page-header__right">
+            <span class="clock-date" id="js-date">—</span>
+            <span class="clock-time" id="js-time">—</span>
+        </div>
+    </header>
+
+    <!-- GRID DE TANATORIS (generat per JavaScript) -->
+    <main class="tanatori-grid" id="js-grid" aria-label="Estat dels tanatoris per centre">
+    </main>
+
+    <!-- PEU DE PAGINA -->
+    <footer class="page-footer">
+        <span class="footer-count"   id="js-count"></span>
+        <span class="footer-updated" id="js-updated"></span>
+    </footer>
+
+
+    <script>
+        // ================================================================
+        // CONFIGURACIÓ DELS TANATORIS
+        // ----------------------------------------------------------------
+        // Llista oficial de centres. L'ordre determina la posicio al grid.
+        // Canvia els noms aqui si cal afegir o eliminar centres.
+        // ================================================================
+        const TANATORIS = [
+            "Vic",
+            "Manlleu",
+            "Centelles",
+            "Roda de Ter"
+        ];
+
+
+        // ================================================================
+        // DADES DE MOSTRA
+        // ----------------------------------------------------------------
+        // Substitueix aquest array per les teves dades reals (p. ex. via fetch).
+        // Cada registre ha de tenir el camp "tanatori" amb el nom del centre.
+        //
+        // Camps disponibles:
+        //   tanatori          — nom del centre (ha de coincidir amb TANATORIS)
+        //   difunt            — nom del difunt/a
+        //   sala              — numero o nom de sala
+        //   hora_inici_vetlla — text lliure, ex: "14/03/2026 - 11:00"
+        //   hora_final_vetlla — text lliure
+        //   lloc_cerimonia    — text lliure
+        //   hora_cerimonia    — text lliure
+        // ================================================================
+        const servicesData = [
+            {
+                tanatori:          "Vic",
+                difunt:            "Rose Nyarko",
+                sala:              "3",
+                hora_inici_vetlla: "13/03/2026 - 09:00",
+                hora_final_vetlla: "13/03/2026 - 10:00",
+                lloc_cerimonia:    "Sala Multiconfessional - Vic",
+                hora_cerimonia:    "13/03/2026 - 10:30"
+            },
+            {
+                tanatori:          "Vic",
+                difunt:            "Joan Puigdomènech Sala",
+                sala:              "2",
+                hora_inici_vetlla: "13/03/2026 - 17:00",
+                hora_final_vetlla: "14/03/2026 - 09:00",
+                lloc_cerimonia:    "Sala Laica - Vic",
+                hora_cerimonia:    "14/03/2026 - 11:00"
+            },
+            {
+                tanatori:          "Vic",
+                difunt:            "Elena Bosch Carreras",
+                sala:              "1",
+                hora_inici_vetlla: "13/03/2026 - 18:00",
+                hora_final_vetlla: "14/03/2026 - 09:30",
+                lloc_cerimonia:    "Sala Multiconfessional - Vic",
+                hora_cerimonia:    "14/03/2026 - 10:30"
+            },
+            {
+                tanatori:          "Manlleu",
+                difunt:            "Maria Fernández Soler",
+                sala:              "1",
+                hora_inici_vetlla: "13/03/2026 - 16:00",
+                hora_final_vetlla: "14/03/2026 - 10:00",
+                lloc_cerimonia:    "Església Sant Miquel - Manlleu",
+                hora_cerimonia:    "14/03/2026 - 12:00"
+            },
+            {
+                tanatori:          "Manlleu",
+                difunt:            "Carme Vidal Mas",
+                sala:              "2",
+                hora_inici_vetlla: "13/03/2026 - 20:00",
+                hora_final_vetlla: "14/03/2026 - 11:00",
+                lloc_cerimonia:    "Catedral de Vic",
+                hora_cerimonia:    "14/03/2026 - 12:30"
+            },
+            {
+                tanatori:          "Centelles",
+                difunt:            "Antoni Casas i Roca",
+                sala:              "1",
+                hora_inici_vetlla: "",
+                hora_final_vetlla: "",
+                lloc_cerimonia:    "Sense cerimònia",
+                hora_cerimonia:    ""
+            },
+            {
+                tanatori:          "Vic",
+                difunt:            "Jordi Pons Ferrer",
+                sala:              "4",
+                hora_inici_vetlla: "13/03/2026 - 14:00",
+                hora_final_vetlla: "13/03/2026 - 16:00",
+                lloc_cerimonia:    "Sala Laica - Vic",
+                hora_cerimonia:    "13/03/2026 - 16:30"
+            }
+            /* Roda de Ter no té serveis — mostrarà missatge "Sense serveis programats" */
+        ];
+
+
+        // ================================================================
+        // UTILITATS DE RENDERITZAT
+        // ================================================================
+
+        /** Escapa caràcters HTML per evitar injeccions de codi. */
+        function escHtml(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        /** Retorna l'HTML d'una cel·la de text simple (o guió si buit). */
+        function renderTextCell(val) {
+            if (!val || val.trim() === "") {
+                return "<span class=\"cell-empty\">&#8212;</span>";
+            }
+            return escHtml(val);
+        }
+
+
+        // ================================================================
+        // RENDERITZA UN BLOC DE TANATORI
+        // ================================================================
+        function renderTanatoriBlock(name, records) {
+            const count = records.length;
+
+            // Capçalera del bloc
+            const countLabel = count === 0
+                ? "Sense serveis"
+                : count === 1 ? "1 servei" : count + " serveis";
+
+            const countClass = count === 0 ? "tanatori-count tanatori-count--zero" : "tanatori-count";
+
+            let bodyHtml;
+
+            if (count === 0) {
+                // Missatge buit
+                bodyHtml = "<p class=\"tanatori-empty\">Sense serveis programats</p>";
+            } else {
+                // Taula de serveis
+                const rows = records.map(r => {
+                    return "<tr>" +
+                        "<td><span class=\"cell-name\">" + escHtml(r.difunt || "—") + "</span></td>" +
+                        "<td>" + renderTextCell(r.sala) + "</td>" +
+                        "<td>" + renderTextCell(r.hora_inici_vetlla) + "</td>" +
+                        "<td>" + renderTextCell(r.hora_final_vetlla) + "</td>" +
+                        "<td>" + renderTextCell(r.lloc_cerimonia) + "</td>" +
+                        "<td>" + renderTextCell(r.hora_cerimonia) + "</td>" +
+                        "</tr>";
+                }).join("");
+
+                bodyHtml = "<div class=\"tanatori-table-wrap\">" +
+                    "<table class=\"data-table\" aria-label=\"Serveis del Tanatori de " + escHtml(name) + "\">" +
+                    "<colgroup><col><col><col><col><col><col></colgroup>" +
+                    "<thead><tr>" +
+                    "<th scope=\"col\">Difunt/a</th>" +
+                    "<th scope=\"col\">Sala</th>" +
+                    "<th scope=\"col\">Hora inici vetlla</th>" +
+                    "<th scope=\"col\">Hora final vetlla</th>" +
+                    "<th scope=\"col\">Lloc cerimònia</th>" +
+                    "<th scope=\"col\">Hora cerimònia</th>" +
+                    "</tr></thead>" +
+                    "<tbody>" + rows + "</tbody>" +
+                    "</table>" +
+                    "</div>";
+            }
+
+            return "<section class=\"tanatori-block\">" +
+                "<div class=\"tanatori-header\">" +
+                "<h2 class=\"tanatori-name\">Tanatori de " + escHtml(name) + "</h2>" +
+                "<span class=\"" + countClass + "\">" + escHtml(countLabel) + "</span>" +
+                "</div>" +
+                bodyHtml +
+                "</section>";
+        }
+
+
+        // ================================================================
+        // AGRUPA DADES I RENDERITZA EL GRID
+        // ================================================================
+        function renderGrid() {
+            // Agrupa els registres per tanatori
+            const byTanatori = {};
+            TANATORIS.forEach(t => { byTanatori[t] = []; });
+            servicesData.forEach(r => {
+                if (byTanatori[r.tanatori] !== undefined) {
+                    byTanatori[r.tanatori].push(r);
+                }
+            });
+
+            // Genera el HTML de cada bloc en l'ordre definit a TANATORIS
+            const html = TANATORIS.map(name => renderTanatoriBlock(name, byTanatori[name])).join("");
+            document.getElementById("js-grid").innerHTML = html;
+
+            // Actualitza el recompte global al peu de pàgina
+            const total = servicesData.length;
+            document.getElementById("js-count").textContent =
+                total === 1 ? "1 servei programat avui" : total + " serveis programats avui";
+        }
+
+
+        // ================================================================
+        // RELLOTGE EN DIRECTE
+        // ================================================================
+        function updateClock() {
+            const now = new Date();
+            const dateStr = now.toLocaleDateString("ca-ES", {
+                weekday: "long", day: "numeric", month: "long", year: "numeric"
+            });
+            const timeStr = now.toLocaleTimeString("ca-ES", { hour: "2-digit", minute: "2-digit" });
+            document.getElementById("js-date").textContent    = dateStr;
+            document.getElementById("js-time").textContent    = timeStr;
+            document.getElementById("js-updated").textContent = "Actualitzat: " + timeStr;
+        }
+
+
+        // ================================================================
+        // INICIALITZACIÓ
+        // ================================================================
+        renderGrid();
+        updateClock();
+        setInterval(updateClock, 10000);
+
+    </script>
+</body>
+</html>

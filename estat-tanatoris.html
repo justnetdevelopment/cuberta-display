@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estat dels Tanatoris — Avui</title>
+    <style>
+
+        /* =============================================
+           BASE STYLES — COMPARTIT ENTRE TOTES LES PANTALLES
+           Pot copiar-se a un fitxer CSS extern global.
+        ============================================= */
+
+        /* --- Variables de disseny ---
+           Modifica aquí colors, tipografia i espaiat per a tot el sistema. */
+        :root {
+            /* Colors */
+            --c-bg:           #ffffff;
+            --c-text:         #1c1c1c;
+            --c-text-mid:     #545454;
+            --c-text-soft:    #959595;
+            --c-header-bg:    #f6f6f6;
+            --c-row-alt:      #fafafa;
+            --c-border:       #dcdcdc;
+            --c-border-soft:  #eeeeee;
+
+            /* Badges d'estat */
+            --c-si:    #1d5e1d;  --c-si-bg:  #edf6ed;
+            --c-no:    #7a2222;  --c-no-bg:  #fdf1f1;
+            --c-na:    #666666;  --c-na-bg:  #f2f2f2;
+
+            /* Tipografia — canvia per 'Inter', 'Helvetica Neue', etc. */
+            --font: 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+
+            /* Mides de lletra — optimitzades per a TV 60"
+               Format: clamp(mínim, fluid, màxim)              */
+            --fs-eyebrow:       clamp(12px, 1.0vw,  16px);
+            --fs-page-title:    clamp(32px, 3.8vw,  60px);
+            --fs-clock-time:    clamp(28px, 3.0vw,  52px);
+            --fs-section-title: clamp(24px, 2.5vw,  40px);
+            --fs-th:            clamp(16px, 1.5vw,  26px);
+            --fs-td:            clamp(18px, 1.7vw,  28px);
+            --fs-badge:         clamp(14px, 1.3vw,  22px);
+            --fs-footer:        clamp(12px, 1.0vw,  16px);
+
+            /* Espaiat */
+            --pad-page: clamp(20px, 2.2vw, 52px);
+            --pad-th:   clamp(10px, 1.0vh, 18px) clamp(8px, 0.6vw, 14px);
+            --pad-td:   clamp(12px, 1.2vh, 20px) clamp(8px, 0.6vw, 14px);
+        }
+
+        /* --- Reset --- */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { height: 100%; }
+
+        /* --- Body / Page --- */
+        body {
+            min-height: 100vh;
+            background: var(--c-bg);
+            color: var(--c-text);
+            font-family: var(--font);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            display: flex;
+            flex-direction: column;
+            padding: 0;
+            gap: 0;
+        }
+
+        /* --- Page header --- */
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+            padding: clamp(16px, 1.8vh, 32px) var(--pad-page) clamp(14px, 1.8vh, 28px);
+            border-bottom: 1.5px solid var(--c-border);
+        }
+
+        .page-header__left {
+            display: flex;
+            align-items: center;
+            gap: clamp(14px, 1.4vw, 28px);
+        }
+
+        .page-logo {
+            height: clamp(60px, 8.0vh, 140px);
+            width: auto;
+            display: block;
+            flex-shrink: 0;
+        }
+
+        .page-eyebrow {
+            font-size: var(--fs-eyebrow);
+            font-weight: 500;
+            color: var(--c-text-soft);
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            margin-bottom: clamp(5px, 0.6vh, 10px);
+        }
+
+        .page-title {
+            font-size: var(--fs-page-title);
+            font-weight: 300;
+            color: var(--c-text);
+            letter-spacing: -0.015em;
+            line-height: 1;
+        }
+
+        .page-header__right {
+            text-align: right;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 5px;
+        }
+
+        /* --- Clock --- */
+        .clock-date {
+            font-size: var(--fs-eyebrow);
+            font-weight: 400;
+            color: var(--c-text-mid);
+            letter-spacing: 0.05em;
+            text-transform: capitalize;
+        }
+
+        .clock-time {
+            font-size: var(--fs-clock-time);
+            font-weight: 200;
+            color: var(--c-text);
+            letter-spacing: 0.08em;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* --- Section title (vistes agrupades) --- */
+        .section-title {
+            font-size: var(--fs-section-title);
+            font-weight: 400;
+            color: var(--c-text);
+            letter-spacing: -0.01em;
+            line-height: 1.1;
+        }
+
+        /* --- Page footer --- */
+        .page-footer {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: clamp(12px, 1.4vh, 22px) var(--pad-page);
+            border-top: 1px solid var(--c-border-soft);
+        }
+
+        .page-footer__right {
+            display: flex;
+            align-items: center;
+            gap: clamp(8px, 0.8vw, 16px);
+        }
+
+        .footer-count {
+            font-size: var(--fs-footer);
+            color: var(--c-text-soft);
+            font-weight: 400;
+            letter-spacing: 0.03em;
+        }
+
+        .footer-updated {
+            font-size: var(--fs-footer);
+            color: var(--c-text-soft);
+            font-weight: 300;
+            letter-spacing: 0.03em;
+        }
+
+        /* --- Empty state --- */
+        .empty-state {
+            font-size: var(--fs-td);
+            color: var(--c-text-soft);
+            font-weight: 300;
+            font-style: italic;
+            padding: clamp(14px, 1.6vh, 26px) clamp(8px, 0.6vw, 14px);
+        }
+
+        /* --- Accessibility --- */
+        @media (prefers-reduced-motion: reduce) {
+            * { transition: none !important; animation: none !important; }
+        }
+
+
+        /* =============================================
+           TABLE SYSTEM — COMPARTIT
+        ============================================= */
+
+        /* --- Scroll wrapper --- */
+        .table-wrapper {
+            overflow: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--c-border) transparent;
+        }
+
+        .table-wrapper::-webkit-scrollbar { height: 4px; width: 4px; }
+        .table-wrapper::-webkit-scrollbar-thumb {
+            background: var(--c-border);
+            border-radius: 4px;
+        }
+
+        /* --- Base table --- */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+
+        .data-table thead {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .data-table thead tr {
+            background: var(--c-header-bg);
+            border-top: 1px solid var(--c-border);
+            border-bottom: 1.5px solid var(--c-border);
+        }
+
+        .data-table thead th {
+            padding: var(--pad-th);
+            font-size: var(--fs-th);
+            font-weight: 600;
+            color: var(--c-text-mid);
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            text-align: left;
+            vertical-align: bottom;
+            white-space: normal;
+            line-height: 1.3;
+            border-right: 1px solid var(--c-border-soft);
+        }
+
+        .data-table thead th:last-child { border-right: none; }
+
+        .data-table tbody tr {
+            border-bottom: 1px solid var(--c-border-soft);
+        }
+
+        .data-table tbody tr:nth-child(even) {
+            background: var(--c-row-alt);
+        }
+
+        .data-table tbody tr:last-child {
+            border-bottom: 1px solid var(--c-border);
+        }
+
+        .data-table tbody td {
+            padding: var(--pad-td);
+            font-size: var(--fs-td);
+            color: var(--c-text);
+            vertical-align: top;
+            line-height: 1.55;
+            border-right: 1px solid var(--c-border-soft);
+            word-break: break-word;
+            overflow-wrap: break-word;
+        }
+
+        .data-table tbody td:last-child { border-right: none; }
+
+        /* --- Cell components --- */
+        .cell-name   { font-weight: 600; color: var(--c-text); letter-spacing: -0.01em; }
+        .cell-person { color: var(--c-text-mid); font-weight: 500; }
+        .cell-empty  { color: #d0d0d0; font-weight: 300; font-size: 1.1em; line-height: 1; }
+        .cell-sub    { font-size: 0.87em; color: var(--c-text-mid); line-height: 1.35; display: block; }
+
+        /* --- Multi-line cell --- */
+        .cell-multi {
+            display: flex;
+            flex-direction: column;
+            gap: clamp(2px, 0.25vh, 5px);
+        }
+
+        .cell-multi__primary   { font-weight: 500; color: var(--c-text); line-height: 1.4; }
+        .cell-multi__secondary { font-size: 0.87em; color: var(--c-text-mid); line-height: 1.35; }
+
+        /* --- Badge system: Si / No / N/A --- */
+        .badge {
+            display: inline-block;
+            padding: clamp(2px, 0.25vh, 4px) clamp(6px, 0.55vw, 12px);
+            border-radius: 3px;
+            font-size: var(--fs-badge);
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            line-height: 1.5;
+            white-space: nowrap;
+        }
+
+        .badge--si { color: var(--c-si); background: var(--c-si-bg); }
+        .badge--no { color: var(--c-no); background: var(--c-no-bg); }
+        .badge--na { color: var(--c-na); background: var(--c-na-bg); }
+
+
+        /* =============================================
+           TANATORI GROUP VIEW — ESPECIFIC D'AQUESTA PANTALLA
+        ============================================= */
+
+        .tanatori-grid {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: clamp(8px, 1.2vh, 20px);
+            min-height: 0;
+            padding: clamp(10px, 1.2vh, 20px) var(--pad-page);
+        }
+
+        .tanatori-block {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            border: 1.5px solid var(--c-border);
+            border-left: 4px solid var(--c-border);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        /* Accent de color per als primers 8 grups */
+        .tanatori-block:nth-child(1) { border-left-color: #4a7fa5; }
+        .tanatori-block:nth-child(2) { border-left-color: #6a9e6a; }
+        .tanatori-block:nth-child(3) { border-left-color: #a07840; }
+        .tanatori-block:nth-child(4) { border-left-color: #8a5a8a; }
+        .tanatori-block:nth-child(5) { border-left-color: #5a8a8a; }
+        .tanatori-block:nth-child(6) { border-left-color: #a05a5a; }
+        .tanatori-block:nth-child(7) { border-left-color: #7a8a5a; }
+        .tanatori-block:nth-child(8) { border-left-color: #5a5a8a; }
+
+        .tanatori-header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            padding: clamp(10px, 1.2vh, 20px) clamp(12px, 1.0vw, 22px);
+            background: var(--c-header-bg);
+            border-bottom: 1.5px solid var(--c-border);
+            gap: clamp(10px, 1.0vw, 20px);
+        }
+
+        .tanatori-name {
+            font-size: var(--fs-section-title);
+            font-weight: 400;
+            color: var(--c-text);
+            letter-spacing: -0.01em;
+            line-height: 1.1;
+        }
+
+        .tanatori-count {
+            font-size: var(--fs-eyebrow);
+            font-weight: 500;
+            color: var(--c-text-soft);
+            letter-spacing: 0.10em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .tanatori-count--zero { color: #c8c8c8; }
+
+        .tanatori-table-wrap {
+            overflow: visible;
+            width: 100%;
+        }
+
+        /* Amplada de columnes — Tanatoris (6 columnes) */
+        .tanatori-block .data-table colgroup col:nth-child(1) { width: 26%; } /* Difunt/a          */
+        .tanatori-block .data-table colgroup col:nth-child(2) { width: 10%; } /* NIF               */
+        .tanatori-block .data-table colgroup col:nth-child(3) { width: 16%; } /* Hora inici vetlla */
+        .tanatori-block .data-table colgroup col:nth-child(4) { width: 16%; } /* Hora final vetlla */
+        .tanatori-block .data-table colgroup col:nth-child(5) { width: 22%; } /* Lloc cerimònia    */
+        .tanatori-block .data-table colgroup col:nth-child(6) { width: 10%; } /* Hora cerimònia    */
+
+        .tanatori-block .data-table thead { position: static; }
+
+        .tanatori-empty {
+            padding: clamp(16px, 1.8vh, 30px) clamp(12px, 1.0vw, 22px);
+            font-size: var(--fs-td);
+            color: var(--c-text-soft);
+            font-weight: 300;
+            font-style: italic;
+            background: var(--c-bg);
+        }
+
+
+        /* =============================================
+           LOADING / ERROR / FILTRES
+        ============================================= */
+
+        /* --- Overlay de càrrega --- */
+        .loading-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.88);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(14px, 1.6vh, 24px);
+            z-index: 200;
+        }
+        .loading-overlay[hidden] { display: none; }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading-spinner {
+            width: clamp(36px, 3.6vw, 56px);
+            height: clamp(36px, 3.6vw, 56px);
+            border: 3px solid var(--c-border);
+            border-top-color: var(--c-text-mid);
+            border-radius: 50%;
+            animation: spin 0.75s linear infinite;
+        }
+        .loading-text {
+            font-size: var(--fs-td);
+            color: var(--c-text-soft);
+            font-weight: 300;
+        }
+
+        /* --- Banner d'error --- */
+        .error-banner {
+            flex-shrink: 0;
+            background: var(--c-no-bg);
+            border-bottom: 1px solid #e8b0b0;
+            padding: clamp(10px, 1.2vh, 18px) var(--pad-page);
+            font-size: var(--fs-footer);
+            color: var(--c-no);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .error-banner[hidden] { display: none; }
+
+        /* --- Panell de filtres --- */
+        .filter-panel {
+            flex-shrink: 0;
+            background: var(--c-header-bg);
+            border-bottom: 1px solid var(--c-border);
+            padding: clamp(10px, 1.2vh, 18px) var(--pad-page);
+            display: flex;
+            flex-wrap: wrap;
+            gap: clamp(8px, 0.8vw, 16px);
+            align-items: flex-end;
+        }
+        .filter-panel[hidden] { display: none; }
+
+        .filter-field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .filter-label {
+            font-size: var(--fs-eyebrow);
+            font-weight: 500;
+            color: var(--c-text-soft);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+        .filter-input {
+            padding: clamp(5px, 0.5vh, 9px) clamp(7px, 0.6vw, 13px);
+            font-size: var(--fs-footer);
+            font-family: var(--font);
+            border: 1px solid var(--c-border);
+            border-radius: 3px;
+            background: var(--c-bg);
+            color: var(--c-text);
+            min-width: clamp(100px, 10vw, 170px);
+        }
+        .filter-input:focus { outline: none; border-color: var(--c-text-mid); }
+
+        .filter-actions {
+            display: flex;
+            flex-direction: row;
+            align-items: flex-end;
+            gap: 8px;
+        }
+        .filter-btn {
+            padding: clamp(5px, 0.5vh, 9px) clamp(12px, 1.0vw, 20px);
+            font-size: var(--fs-footer);
+            font-family: var(--font);
+            font-weight: 600;
+            border: 1px solid var(--c-border);
+            border-radius: 3px;
+            cursor: pointer;
+            letter-spacing: 0.04em;
+        }
+        .filter-btn--primary  { background: var(--c-text);    color: var(--c-bg);      border-color: var(--c-text); }
+        .filter-btn--secondary { background: var(--c-bg);     color: var(--c-text-mid); }
+
+        /* --- Botó de filtres al footer --- */
+        .filter-toggle-btn {
+            background: none;
+            border: 1px solid var(--c-border);
+            border-radius: 3px;
+            padding: clamp(4px, 0.4vh, 7px) clamp(10px, 0.8vw, 16px);
+            font-size: var(--fs-footer);
+            font-family: var(--font);
+            color: var(--c-text-soft);
+            cursor: pointer;
+            letter-spacing: 0.03em;
+        }
+        .filter-toggle-btn:hover { border-color: var(--c-text-mid); color: var(--c-text-mid); }
+
+    </style>
+</head>
+<body>
+
+    <!-- CAPÇALERA -->
+    <header class="page-header">
+        <div class="page-header__left">
+            <img src="logo-cuberta.png" alt="Cuberta" class="page-logo">
+        </div>
+        <div class="page-header__right">
+            <span class="clock-date" id="js-date">—</span>
+            <span class="clock-time" id="js-time">—</span>
+        </div>
+    </header>
+
+    <!-- BANNER D'ERROR (ocult per defecte) -->
+    <div id="js-error" class="error-banner" hidden>
+        <strong>Error:</strong>&nbsp;<span id="js-error-msg"></span>
+    </div>
+
+    <!-- PANELL DE FILTRES (ocult per defecte; togglat des del footer) -->
+    <div id="js-filter-panel" class="filter-panel" hidden>
+        <div class="filter-field">
+            <label class="filter-label" for="f-name">Nom</label>
+            <input id="f-name" class="filter-input" type="text" placeholder="Nom del difunt/a">
+        </div>
+        <div class="filter-field">
+            <label class="filter-label" for="f-nif">NIF</label>
+            <input id="f-nif" class="filter-input" type="text" placeholder="NIF">
+        </div>
+        <div class="filter-field">
+            <label class="filter-label" for="f-city">Ciutat</label>
+            <input id="f-city" class="filter-input" type="text" placeholder="Localitat">
+        </div>
+        <div class="filter-field">
+            <label class="filter-label" for="f-from">Des de</label>
+            <input id="f-from" class="filter-input" type="date">
+        </div>
+        <div class="filter-field">
+            <label class="filter-label" for="f-to">Fins a</label>
+            <input id="f-to" class="filter-input" type="date">
+        </div>
+        <div class="filter-actions">
+            <button class="filter-btn filter-btn--secondary" onclick="clearFilters()">Netejar</button>
+            <button class="filter-btn filter-btn--primary"   onclick="applyFilters()">Aplicar</button>
+        </div>
+    </div>
+
+    <!-- OVERLAY DE CÀRREGA -->
+    <div id="js-loading" class="loading-overlay">
+        <div class="loading-spinner"></div>
+        <span class="loading-text">Carregant dades...</span>
+    </div>
+
+    <!-- GRID DE TANATORIS (generat per JavaScript) -->
+    <main class="tanatori-grid" id="js-grid" aria-label="Estat dels tanatoris per sala mortuòria">
+    </main>
+
+    <!-- PEU DE PAGINA -->
+    <footer class="page-footer">
+        <span class="footer-count" id="js-count"></span>
+        <div class="page-footer__right">
+            <button class="filter-toggle-btn" id="js-filter-toggle" onclick="toggleFilters()">Filtres ▼</button>
+            <span class="footer-updated" id="js-updated"></span>
+        </div>
+    </footer>
+
+
+    <!-- Client API (el proxy PHP gestiona l'autenticació) -->
+    <script src="api/aerodrop.js"></script>
+
+    <script>
+        // ================================================================
+        // CONFIGURACIÓ D'AQUESTA PANTALLA
+        // ----------------------------------------------------------------
+        // Interval de recàrrega automàtica (ms). 0 per desactivar.
+        const AUTO_REFRESH_MS = 5 * 60 * 1000;   // 5 minuts
+
+        // Resultats per pàgina. El llistat de tanatoris carrega tot d'una.
+        const PER_PAGE = 200;
+
+
+        // ================================================================
+        // ESTAT DE L'APLICACIÓ
+        // ================================================================
+        var appState = {
+            data:    [],
+            filters: {},
+            loading: false
+        };
+
+
+        // ================================================================
+        // UTILITATS
+        // ================================================================
+
+        function escHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        /** Retorna HTML de cel·la de text; guió si buit. */
+        function renderTextCell(val) {
+            var s = String(val || '').trim();
+            if (!s) return '<span class="cell-empty">&#8212;</span>';
+            return escHtml(s);
+        }
+
+        /**
+         * Combina un camp de data i un camp d'hora en una sola cadena.
+         * Ex: fmt("14/03/2026", "10:30") → "14/03/2026 · 10:30"
+         */
+        function fmt(dateStr, hourStr) {
+            var d = String(dateStr || '').trim();
+            var h = String(hourStr || '').trim();
+            if (!d && !h) return '';
+            if (d && h)   return d + '\u00a0\u00b7\u00a0' + h;
+            return d || h;
+        }
+
+
+        // ================================================================
+        // LOADING / ERROR
+        // ================================================================
+
+        function setLoading(on) {
+            document.getElementById('js-loading').hidden = !on;
+            appState.loading = on;
+        }
+
+        function setError(msg) {
+            var el    = document.getElementById('js-error');
+            var msgEl = document.getElementById('js-error-msg');
+            if (msg) {
+                msgEl.textContent = msg;
+                el.hidden = false;
+            } else {
+                el.hidden = true;
+            }
+        }
+
+
+        // ================================================================
+        // RENDERITZAT
+        // ================================================================
+
+        function renderTanatoriBlock(groupName, records) {
+            var count      = records.length;
+            var countLabel = count === 0 ? 'Sense serveis'
+                : count === 1 ? '1 servei' : count + ' serveis';
+            var countClass = 'tanatori-count' + (count === 0 ? ' tanatori-count--zero' : '');
+
+            var bodyHtml;
+
+            if (count === 0) {
+                bodyHtml = '<p class="tanatori-empty">Sense serveis programats</p>';
+            } else {
+                var rows = records.map(function (r) {
+                    return '<tr>' +
+                        '<td><span class="cell-name">' + escHtml(r.name || '—') + '</span></td>' +
+                        '<td>' + renderTextCell(r.nif) + '</td>' +
+                        '<td>' + renderTextCell(fmt(r.date_of_entry_room_date,    r.date_of_entry_room_hour))    + '</td>' +
+                        '<td>' + renderTextCell(fmt(r.date_of_departure_room_date, r.date_of_departure_room_hour)) + '</td>' +
+                        '<td>' + renderTextCell(r.ceremony_city) + '</td>' +
+                        '<td>' + renderTextCell(fmt(r.ceremony_date, r.ceremony_hour)) + '</td>' +
+                        '</tr>';
+                }).join('');
+
+                bodyHtml =
+                    '<div class="tanatori-table-wrap">' +
+                    '<table class="data-table" aria-label="Serveis a ' + escHtml(groupName) + '">' +
+                    '<colgroup><col><col><col><col><col><col></colgroup>' +
+                    '<thead><tr>' +
+                    '<th scope="col">Difunt/a</th>' +
+                    '<th scope="col">NIF</th>' +
+                    '<th scope="col">Hora inici vetlla</th>' +
+                    '<th scope="col">Hora final vetlla</th>' +
+                    '<th scope="col">Lloc cerimònia</th>' +
+                    '<th scope="col">Hora cerimònia</th>' +
+                    '</tr></thead>' +
+                    '<tbody>' + rows + '</tbody>' +
+                    '</table>' +
+                    '</div>';
+            }
+
+            return '<section class="tanatori-block">' +
+                '<div class="tanatori-header">' +
+                '<h2 class="tanatori-name">' + escHtml(groupName || 'Sala desconeguda') + '</h2>' +
+                '<span class="' + countClass + '">' + escHtml(countLabel) + '</span>' +
+                '</div>' +
+                bodyHtml +
+                '</section>';
+        }
+
+        function renderGrid() {
+            var data = appState.data;
+
+            // Agrupar per sala mortuòria (mortuary_room)
+            // Canvia 'mortuary_room' per 'city' si vols agrupar per localitat.
+            var groups = {};
+            var order  = [];
+            data.forEach(function (r) {
+                var key = String(r.mortuary_room || 'Sense sala').trim() || 'Sense sala';
+                if (!groups[key]) { groups[key] = []; order.push(key); }
+                groups[key].push(r);
+            });
+
+            order.sort();
+
+            var html;
+            if (order.length === 0) {
+                html = '<p class="empty-state" style="padding:var(--pad-page)">Sense serveis programats per avui.</p>';
+            } else {
+                html = order.map(function (key) {
+                    return renderTanatoriBlock(key, groups[key]);
+                }).join('');
+            }
+
+            document.getElementById('js-grid').innerHTML = html;
+
+            var total = data.length;
+            document.getElementById('js-count').textContent =
+                total === 1 ? '1 servei programat' : total + ' serveis programats';
+        }
+
+
+        // ================================================================
+        // CÀRREGA DE DADES
+        // ================================================================
+
+        async function loadData() {
+            if (appState.loading) return;
+            setLoading(true);
+            setError(null);
+
+            try {
+                var result = await getLastDeceased(appState.filters, 1, PER_PAGE);
+                appState.data = result.results || [];
+                renderGrid();
+            } catch (err) {
+                setError(err.message);
+                // Si hi havia dades anteriors, es mantenen visibles
+            }
+
+            setLoading(false);
+            updateUpdatedTime();
+        }
+
+
+        // ================================================================
+        // FILTRES
+        // ================================================================
+
+        function toggleFilters() {
+            var panel = document.getElementById('js-filter-panel');
+            var btn   = document.getElementById('js-filter-toggle');
+            var open  = panel.hidden;
+            panel.hidden    = !open;
+            btn.textContent = open ? 'Filtres ▲' : 'Filtres ▼';
+        }
+
+        function applyFilters() {
+            var f = {};
+            var name = document.getElementById('f-name').value.trim();
+            var nif  = document.getElementById('f-nif').value.trim();
+            var city = document.getElementById('f-city').value.trim();
+            var from = document.getElementById('f-from').value;
+            var to   = document.getElementById('f-to').value;
+
+            if (name) f.name                = name;
+            if (nif)  f.nif                 = nif;
+            if (city) f.city                = city;
+            if (from) f.date_of_death_after = from;
+            if (to)   f.date_of_death_before = to;
+
+            appState.filters = f;
+            loadData();
+        }
+
+        function clearFilters() {
+            ['f-name', 'f-nif', 'f-city', 'f-from', 'f-to'].forEach(function (id) {
+                document.getElementById(id).value = '';
+            });
+            appState.filters = {};
+            loadData();
+        }
+
+
+        // ================================================================
+        // RELLOTGE EN DIRECTE
+        // ================================================================
+
+        function updateClock() {
+            var now = new Date();
+            document.getElementById('js-date').textContent = now.toLocaleDateString('ca-ES', {
+                weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+            });
+            document.getElementById('js-time').textContent = now.toLocaleTimeString('ca-ES', {
+                hour: '2-digit', minute: '2-digit'
+            });
+        }
+
+        function updateUpdatedTime() {
+            var now = new Date();
+            var t   = now.toLocaleTimeString('ca-ES', { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('js-updated').textContent = 'Actualitzat: ' + t;
+        }
+
+
+        // ================================================================
+        // INICIALITZACIÓ
+        // ================================================================
+        loadData();
+        updateClock();
+        setInterval(updateClock, 10000);
+        if (AUTO_REFRESH_MS > 0) setInterval(loadData, AUTO_REFRESH_MS);
+
+    </script>
+</body>
+</html>

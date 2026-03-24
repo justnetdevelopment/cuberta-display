@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PGO — Resum Mortuori</title>
+    <style>
+
+        /* =============================================
+           BASE STYLES
+        ============================================= */
+
+        :root {
+            --c-bg:           #ffffff;
+            --c-text:         #1c1c1c;
+            --c-text-mid:     #545454;
+            --c-text-soft:    #959595;
+            --c-header-bg:    #f6f6f6;
+            --c-row-alt:      #fafafa;
+            --c-border:       #dcdcdc;
+            --c-border-soft:  #eeeeee;
+
+            --c-si:    #1d5e1d;  --c-si-bg:  #edf6ed;
+            --c-no:    #7a2222;  --c-no-bg:  #fdf1f1;
+            --c-na:    #666666;  --c-na-bg:  #f2f2f2;
+
+            --font: 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+
+            --fs-eyebrow:    clamp(10px, 0.85vw, 14px);
+            --fs-page-title: clamp(24px, 2.4vw,  44px);
+            --fs-clock-time: clamp(22px, 2.2vw,  40px);
+            --fs-th:         clamp(9px,  0.78vw, 13px);
+            --fs-td:         clamp(12px, 1.05vw, 17px);
+            --fs-badge:      clamp(10px, 0.82vw, 13px);
+            --fs-footer:     clamp(10px, 0.9vw,  14px);
+
+            --pad-page: clamp(20px, 2.2vw, 52px);
+            --pad-th:   clamp(9px,  0.9vh, 16px)  clamp(7px, 0.55vw, 13px);
+            --pad-td:   clamp(10px, 1.1vh, 18px)  clamp(7px, 0.55vw, 13px);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { height: 100%; }
+
+        body {
+            min-height: 100vh;
+            background: var(--c-bg);
+            color: var(--c-text);
+            font-family: var(--font);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            display: flex;
+            flex-direction: column;
+            padding: 0;
+            gap: 0;
+        }
+
+        /* --- Header --- */
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+            padding: clamp(14px, 1.6vh, 28px) var(--pad-page);
+            border-bottom: 1.5px solid var(--c-border);
+        }
+
+        .page-header__left {
+            display: flex;
+            align-items: center;
+            gap: clamp(12px, 1.2vw, 24px);
+        }
+
+        .page-logo {
+            height: clamp(48px, 6.0vh, 100px);
+            width: auto;
+            display: block;
+            flex-shrink: 0;
+        }
+
+        .page-eyebrow {
+            font-size: var(--fs-eyebrow);
+            font-weight: 500;
+            color: var(--c-text-soft);
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .page-title {
+            font-size: var(--fs-page-title);
+            font-weight: 300;
+            color: var(--c-text);
+            letter-spacing: -0.015em;
+            line-height: 1;
+        }
+
+        .page-header__right {
+            text-align: right;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 4px;
+        }
+
+        .clock-date {
+            font-size: var(--fs-eyebrow);
+            font-weight: 400;
+            color: var(--c-text-mid);
+            letter-spacing: 0.05em;
+            text-transform: capitalize;
+        }
+
+        .clock-time {
+            font-size: var(--fs-clock-time);
+            font-weight: 200;
+            color: var(--c-text);
+            letter-spacing: 0.08em;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* --- Footer --- */
+        .page-footer {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: clamp(10px, 1.2vh, 20px) var(--pad-page);
+            border-top: 1px solid var(--c-border-soft);
+        }
+
+        .page-footer__right {
+            display: flex;
+            align-items: center;
+            gap: clamp(8px, 0.8vw, 16px);
+        }
+
+        .footer-count {
+            font-size: var(--fs-footer);
+            color: var(--c-text-soft);
+            font-weight: 400;
+            letter-spacing: 0.03em;
+        }
+
+        .footer-updated {
+            font-size: var(--fs-footer);
+            color: var(--c-text-soft);
+            font-weight: 300;
+            letter-spacing: 0.03em;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * { transition: none !important; animation: none !important; }
+        }
+
+
+        /* =============================================
+           TABLE SYSTEM
+        ============================================= */
+
+        .table-wrapper {
+            flex: 1;
+            overflow: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--c-border) transparent;
+        }
+        .table-wrapper::-webkit-scrollbar { height: 4px; width: 4px; }
+        .table-wrapper::-webkit-scrollbar-thumb { background: var(--c-border); border-radius: 4px; }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+
+        .data-table thead { position: sticky; top: 0; z-index: 10; }
+
+        .data-table thead tr {
+            background: var(--c-header-bg);
+            border-top: 1px solid var(--c-border);
+            border-bottom: 1.5px solid var(--c-border);
+        }
+
+        .data-table thead th {
+            padding: var(--pad-th);
+            font-size: var(--fs-th);
+            font-weight: 600;
+            color: var(--c-text-mid);
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            text-align: left;
+            vertical-align: bottom;
+            white-space: normal;
+            line-height: 1.3;
+            border-right: 1px solid var(--c-border-soft);
+        }
+        .data-table thead th:last-child { border-right: none; }
+
+        .data-table tbody tr { border-bottom: 1px solid var(--c-border-soft); }
+        .data-table tbody tr:nth-child(even) { background: var(--c-row-alt); }
+        .data-table tbody tr:last-child { border-bottom: 1px solid var(--c-border); }
+
+        .data-table tbody td {
+            padding: var(--pad-td);
+            font-size: var(--fs-td);
+            color: var(--c-text);
+            vertical-align: top;
+            line-height: 1.55;
+            border-right: 1px solid var(--c-border-soft);
+            word-break: break-word;
+            overflow-wrap: break-word;
+        }
+        .data-table tbody td:last-child { border-right: none; }
+
+        .cell-name  { font-weight: 600; color: var(--c-text); letter-spacing: -0.01em; }
+        .cell-empty { color: #d0d0d0; font-weight: 300; font-size: 1.1em; line-height: 1; }
+        .cell-sub   { font-size: 0.85em; color: var(--c-text-mid); line-height: 1.3; display: block; margin-top: 2px; }
+
+        /* Amplada de columnes PGO (11 columnes) */
+        .data-table colgroup col:nth-child(1)  { width: 12%; } /* Difunt             */
+        .data-table colgroup col:nth-child(2)  { width: 8%;  } /* Sala               */
+        .data-table colgroup col:nth-child(3)  { width: 9%;  } /* Origen             */
+        .data-table colgroup col:nth-child(4)  { width: 9%;  } /* Asseguradora       */
+        .data-table colgroup col:nth-child(5)  { width: 8%;  } /* Tipus defunció     */
+        .data-table colgroup col:nth-child(6)  { width: 10%; } /* Crematori/Cementiri*/
+        .data-table colgroup col:nth-child(7)  { width: 8%;  } /* Data defunció      */
+        .data-table colgroup col:nth-child(8)  { width: 8%;  } /* Data funeral       */
+        .data-table colgroup col:nth-child(9)  { width: 10%; } /* Cerimònia          */
+        .data-table colgroup col:nth-child(10) { width: 9%;  } /* Data inhumació     */
+        .data-table colgroup col:nth-child(11) { width: 9%;  } /* Obs. mossèn        */
+
+        /* --- Paginació --- */
+        .pagination {
+            display: flex;
+            align-items: center;
+            gap: clamp(6px, 0.6vw, 12px);
+        }
+        .pagination-btn {
+            padding: clamp(4px, 0.4vh, 7px) clamp(10px, 0.8vw, 16px);
+            font-size: var(--fs-footer);
+            font-family: var(--font);
+            border: 1px solid var(--c-border);
+            border-radius: 3px;
+            cursor: pointer;
+            background: var(--c-bg);
+            color: var(--c-text-mid);
+        }
+        .pagination-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+        .pagination-info {
+            font-size: var(--fs-footer);
+            color: var(--c-text-soft);
+            font-weight: 300;
+            white-space: nowrap;
+        }
+
+
+        /* =============================================
+           FILTRES (visibles per defecte en la pàgina PGO)
+        ============================================= */
+
+        .filter-panel {
+            flex-shrink: 0;
+            background: var(--c-header-bg);
+            border-bottom: 1px solid var(--c-border);
+            padding: clamp(10px, 1.2vh, 18px) var(--pad-page);
+            display: flex;
+            flex-wrap: wrap;
+            gap: clamp(8px, 0.8vw, 14px);
+            align-items: flex-end;
+        }
+        .filter-panel[hidden] { display: none; }
+
+        .filter-field { display: flex; flex-direction: column; gap: 4px; }
+        .filter-label {
+            font-size: var(--fs-eyebrow);
+            font-weight: 500;
+            color: var(--c-text-soft);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+        .filter-input {
+            padding: clamp(5px, 0.5vh, 9px) clamp(7px, 0.6vw, 13px);
+            font-size: var(--fs-footer);
+            font-family: var(--font);
+            border: 1px solid var(--c-border);
+            border-radius: 3px;
+            background: var(--c-bg);
+            color: var(--c-text);
+            min-width: clamp(90px, 8.5vw, 155px);
+        }
+        .filter-input:focus { outline: none; border-color: var(--c-text-mid); }
+
+        .filter-actions { display: flex; flex-direction: row; align-items: flex-end; gap: 8px; }
+        .filter-btn {
+            padding: clamp(5px, 0.5vh, 9px) clamp(12px, 1.0vw, 20px);
+            font-size: var(--fs-footer);
+            font-family: var(--font);
+            font-weight: 600;
+            border: 1px solid var(--c-border);
+            border-radius: 3px;
+            cursor: pointer;
+            letter-spacing: 0.04em;
+        }
+        .filter-btn--primary   { background: var(--c-text); color: var(--c-bg); border-color: var(--c-text); }
+        .filter-btn--secondary { background: var(--c-bg);   color: var(--c-text-mid); }
+        .filter-btn--refresh   { background: var(--c-si-bg); color: var(--c-si); border-color: #b0d8b0; }
+
+
+        /* =============================================
+           LOADING / ERROR
+        ============================================= */
+
+        .loading-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.88);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(14px, 1.6vh, 24px);
+            z-index: 200;
+        }
+        .loading-overlay[hidden] { display: none; }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading-spinner {
+            width: clamp(36px, 3.6vw, 56px);
+            height: clamp(36px, 3.6vw, 56px);
+            border: 3px solid var(--c-border);
+            border-top-color: var(--c-text-mid);
+            border-radius: 50%;
+            animation: spin 0.75s linear infinite;
+        }
+        .loading-text { font-size: var(--fs-td); color: var(--c-text-soft); font-weight: 300; }
+
+        .error-banner {
+            flex-shrink: 0;
+            background: var(--c-no-bg);
+            border-bottom: 1px solid #e8b0b0;
+            padding: clamp(10px, 1.2vh, 18px) var(--pad-page);
+            font-size: var(--fs-footer);
+            color: var(--c-no);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .error-banner[hidden] { display: none; }
+
+    </style>
+</head>
+<body>
+
+    <!-- CAPÇALERA -->
+    <header class="page-header">
+        <div class="page-header__left">
+            <img src="logo-cuberta.png" alt="Cuberta" class="page-logo">
+            <div>
+                <p class="page-eyebrow">Gestió</p>
+                <h1 class="page-title">Resum Mortuori</h1>
+            </div>
+        </div>
+        <div class="page-header__right">
+            <span class="clock-date" id="js-date">—</span>
+            <span class="clock-time" id="js-time">—</span>
+        </div>
+    </header>
+
+    <!-- BANNER D'ERROR -->
+    <div id="js-error" class="error-banner" hidden>
+        <strong>Error:</strong>&nbsp;<span id="js-error-msg"></span>
+    </div>
+
+    <!-- PANELL DE FILTRES (visible per defecte) -->
+    <div id="js-filter-panel" class="filter-panel">
+        <div class="filter-field">
+            <label class="filter-label" for="f-name">Difunt/a</label>
+            <input id="f-name" class="filter-input" type="text" placeholder="Nom">
+        </div>
+        <div class="filter-field">
+            <label class="filter-label" for="f-nif">NIF</label>
+            <input id="f-nif" class="filter-input" type="text" placeholder="NIF">
+        </div>
+        <div class="filter-field">
+            <label class="filter-label" for="f-city">Ciutat</label>
+            <input id="f-city" class="filter-input" type="text" placeholder="Localitat">
+        </div>
+        <div class="filter-field">
+            <label class="filter-label" for="f-room">Sala</label>
+            <input id="f-room" class="filter-input" type="text" placeholder="Sala mortuòria">
+        </div>
+        <div class="filter-field">
+            <label class="filter-label" for="f-from">Des de</label>
+            <input id="f-from" class="filter-input" type="date">
+        </div>
+        <div class="filter-field">
+            <label class="filter-label" for="f-to">Fins a</label>
+            <input id="f-to" class="filter-input" type="date">
+        </div>
+        <div class="filter-actions">
+            <button class="filter-btn filter-btn--secondary" onclick="clearFilters()">Netejar</button>
+            <button class="filter-btn filter-btn--primary"   onclick="applyFilters()">Aplicar</button>
+            <button class="filter-btn filter-btn--refresh"   onclick="loadData()">&#8635; Actualitzar</button>
+        </div>
+    </div>
+
+    <!-- OVERLAY DE CÀRREGA -->
+    <div id="js-loading" class="loading-overlay">
+        <div class="loading-spinner"></div>
+        <span class="loading-text">Carregant dades...</span>
+    </div>
+
+    <!-- TAULA DE RESUM MORTUORI -->
+    <div class="table-wrapper">
+        <table id="js-table" class="data-table" aria-label="Resum mortuori — PGO">
+            <colgroup>
+                <col><col><col><col><col><col>
+                <col><col><col><col><col>
+            </colgroup>
+            <thead>
+                <tr>
+                    <th scope="col">Difunt/a</th>
+                    <th scope="col">Sala</th>
+                    <th scope="col">Origen servei</th>
+                    <th scope="col">Asseguradora</th>
+                    <th scope="col">Tipus def.</th>
+                    <th scope="col">Crematori / Cementiri</th>
+                    <th scope="col">Data defunció</th>
+                    <th scope="col">Data funeral</th>
+                    <th scope="col">Cerimònia</th>
+                    <th scope="col">Data inhumació</th>
+                    <th scope="col">Obs. mossèn</th>
+                </tr>
+            </thead>
+            <tbody id="js-tbody">
+                <!-- Generat automaticament per JavaScript -->
+            </tbody>
+        </table>
+    </div>
+
+    <!-- PEU DE PAGINA -->
+    <footer class="page-footer">
+        <span class="footer-count" id="js-count"></span>
+        <div class="page-footer__right">
+            <div class="pagination">
+                <button class="pagination-btn" id="js-prev" onclick="prevPage()" disabled>&#8592; Anterior</button>
+                <span   class="pagination-info" id="js-page-info"></span>
+                <button class="pagination-btn" id="js-next" onclick="nextPage()" disabled>Següent &#8594;</button>
+            </div>
+            <span class="footer-updated" id="js-updated"></span>
+        </div>
+    </footer>
+
+
+    <!-- Client API (el proxy PHP gestiona l'autenticació) -->
+    <script src="api/aerodrop.js"></script>
+
+    <script>
+        // ================================================================
+        // CONFIGURACIÓ
+        // ================================================================
+        const PER_PAGE = 50;
+
+
+        // ================================================================
+        // ESTAT
+        // ================================================================
+        var appState = {
+            data:       [],
+            totalCount: 0,
+            page:       1,
+            filters:    {},
+            loading:    false
+        };
+
+
+        // ================================================================
+        // UTILITATS
+        // ================================================================
+
+        function escHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function renderTextCell(val) {
+            var s = String(val || '').trim();
+            if (!s) return '<span class="cell-empty">&#8212;</span>';
+            return escHtml(s);
+        }
+
+        /**
+         * Retorna el valor d'un camp de custom_data de forma segura.
+         * El camp pot no existir (JSONField dinàmic).
+         */
+        function customField(record, key) {
+            var cd = record.custom_data;
+            if (!cd || typeof cd !== 'object') return '';
+            var v = cd[key];
+            return (v === null || v === undefined) ? '' : String(v);
+        }
+
+
+        // ================================================================
+        // LOADING / ERROR
+        // ================================================================
+
+        function setLoading(on) {
+            document.getElementById('js-loading').hidden = !on;
+            appState.loading = on;
+        }
+
+        function setError(msg) {
+            var el = document.getElementById('js-error');
+            document.getElementById('js-error-msg').textContent = msg || '';
+            el.hidden = !msg;
+        }
+
+
+        // ================================================================
+        // RENDERITZAT
+        // ================================================================
+
+        function renderRow(r) {
+            // Combina tipus de cerimònia i data de cerimònia (custom_data)
+            var ceremonyType = String(r.type_of_ceremony || '').trim();
+            var ceremonyDate = customField(r, 'ceremony_date');
+            var ceremonyCell = ceremonyType && ceremonyDate
+                ? escHtml(ceremonyType) + '<span class="cell-sub">' + escHtml(ceremonyDate) + '</span>'
+                : renderTextCell(ceremonyType || ceremonyDate);
+
+            // Combina crematori/cementiri i la seva data
+            var cremCem     = String(r.crematorium_or_cemetery || '').trim();
+            var cremCemDate = String(r.crematorium_or_cemetery_date || '').trim();
+            var cremCemCell = cremCem && cremCemDate
+                ? escHtml(cremCem) + '<span class="cell-sub">' + escHtml(cremCemDate) + '</span>'
+                : renderTextCell(cremCem || cremCemDate);
+
+            return '<tr>' +
+                '<td><span class="cell-name">' + escHtml(r.deceased || '—') + '</span></td>' +
+                '<td>' + renderTextCell(r.mortuary_room) + '</td>' +
+                '<td>' + renderTextCell(r.origin_of_funeral_service) + '</td>' +
+                '<td>' + renderTextCell(r.assurance_company  || customField(r, 'assurance_company')) + '</td>' +
+                '<td>' + renderTextCell(r.death_type         || customField(r, 'death_type')) + '</td>' +
+                '<td>' + cremCemCell + '</td>' +
+                '<td>' + renderTextCell(r.date_of_death) + '</td>' +
+                '<td>' + renderTextCell(r.date_of_funeral) + '</td>' +
+                '<td>' + ceremonyCell + '</td>' +
+                '<td>' + renderTextCell(customField(r, 'funeral_inhumation_date')) + '</td>' +
+                '<td>' + renderTextCell(customField(r, 'observations_mossen')) + '</td>' +
+                '</tr>';
+        }
+
+        function renderTable() {
+            document.getElementById('js-tbody').innerHTML =
+                appState.data.length === 0
+                    ? '<tr><td colspan="11" style="text-align:center;padding:2em;color:var(--c-text-soft);font-style:italic;">Sense resultats</td></tr>'
+                    : appState.data.map(renderRow).join('');
+
+            var total = appState.totalCount;
+            document.getElementById('js-count').textContent =
+                total === 1 ? '1 registre' : total + ' registres';
+
+            updatePagination();
+        }
+
+        function updatePagination() {
+            var totalPages = Math.max(1, Math.ceil(appState.totalCount / PER_PAGE));
+            document.getElementById('js-page-info').textContent =
+                'Pàgina ' + appState.page + ' de ' + totalPages;
+            document.getElementById('js-prev').disabled = appState.page <= 1;
+            document.getElementById('js-next').disabled = appState.page >= totalPages;
+        }
+
+
+        // ================================================================
+        // CÀRREGA DE DADES
+        // ================================================================
+
+        async function loadData() {
+            if (appState.loading) return;
+            setLoading(true);
+            setError(null);
+
+            try {
+                var result = await getMortuarySummary(appState.filters, appState.page, PER_PAGE);
+                appState.data       = result.results || [];
+                appState.totalCount = result.count   || 0;
+                renderTable();
+            } catch (err) {
+                setError(err.message);
+            }
+
+            setLoading(false);
+            updateUpdatedTime();
+        }
+
+
+        // ================================================================
+        // PAGINACIÓ
+        // ================================================================
+
+        function prevPage() {
+            if (appState.page > 1) { appState.page--; loadData(); }
+        }
+
+        function nextPage() {
+            var totalPages = Math.ceil(appState.totalCount / PER_PAGE);
+            if (appState.page < totalPages) { appState.page++; loadData(); }
+        }
+
+
+        // ================================================================
+        // FILTRES
+        // ================================================================
+
+        function applyFilters() {
+            var f    = {};
+            var name = document.getElementById('f-name').value.trim();
+            var nif  = document.getElementById('f-nif').value.trim();
+            var city = document.getElementById('f-city').value.trim();
+            var room = document.getElementById('f-room').value.trim();
+            var from = document.getElementById('f-from').value;
+            var to   = document.getElementById('f-to').value;
+
+            if (name) f.name                 = name;
+            if (nif)  f.nif                  = nif;
+            if (city) f.city                 = city;
+            if (room) f.mortuary_room        = room;
+            if (from) f.date_of_death_after  = from;
+            if (to)   f.date_of_death_before = to;
+
+            appState.filters = f;
+            appState.page    = 1;
+            loadData();
+        }
+
+        function clearFilters() {
+            ['f-name', 'f-nif', 'f-city', 'f-room', 'f-from', 'f-to'].forEach(function (id) {
+                document.getElementById(id).value = '';
+            });
+            appState.filters = {};
+            appState.page    = 1;
+            loadData();
+        }
+
+
+        // ================================================================
+        // RELLOTGE
+        // ================================================================
+
+        function updateClock() {
+            var now = new Date();
+            document.getElementById('js-date').textContent = now.toLocaleDateString('ca-ES', {
+                weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+            });
+            document.getElementById('js-time').textContent = now.toLocaleTimeString('ca-ES', {
+                hour: '2-digit', minute: '2-digit'
+            });
+        }
+
+        function updateUpdatedTime() {
+            var now = new Date();
+            var t   = now.toLocaleTimeString('ca-ES', { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('js-updated').textContent = 'Actualitzat: ' + t;
+        }
+
+
+        // ================================================================
+        // INICIALITZACIÓ
+        // ================================================================
+        loadData();
+        updateClock();
+        setInterval(updateClock, 10000);
+
+    </script>
+</body>
+</html>
